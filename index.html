@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <style>
+        body { background: #050505; color: #00ffcc; font-family: 'Segoe UI', monospace; padding: 20px; }
+        .card { 
+            position: absolute; width: 250px; background: #111; border: 2px solid #00ffcc; 
+            border-radius: 12px; padding: 15px; cursor: move; box-shadow: 0 0 10px #00ffcc;
+            touch-action: none; user-select: none;
+        }
+        textarea { width: 100%; height: 80px; background: #000; color: #fff; border: 1px solid #333; margin-top: 10px; }
+        button { background: #00ffcc; border: none; padding: 5px 10px; cursor: pointer; font-weight: bold; }
+        .del-btn { color: #ff0055; float: right; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <button onclick="addScript()">+ THÊM SCRIPT MỚI</button>
+    <div id="wrapper"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    <script>
+        let scripts = JSON.parse(localStorage.getItem('hacks')) || [];
+
+        function render() {
+            const container = document.getElementById('wrapper');
+            container.innerHTML = '';
+            scripts.forEach((s, i) => {
+                let el = document.createElement('div');
+                el.className = 'card';
+                el.style.top = s.y + 'px'; el.style.left = s.x + 'px';
+                el.innerHTML = `
+                    <span class="del-btn" onclick="del(${i})">X</span>
+                    <strong>${s.name}</strong>
+                    <textarea onchange="update(${i}, this.value)">${s.code}</textarea>
+                    <button onclick="run('${s.code}')">CHẠY</button>`;
+                container.appendChild(el);
+            });
+            initDrag();
+        }
+
+        function addScript() {
+            let name = prompt("Tên hack:");
+            if(name) { scripts.push({name, code: "", x: 50, y: 100}); save(); }
+        }
+
+        function update(i, val) { scripts[i].code = val; save(); }
+        function del(i) { scripts.splice(i, 1); save(); }
+        function save() { localStorage.setItem('hacks', JSON.stringify(scripts)); render(); }
+        
+        function run(code) { 
+            try { eval(code); alert("Script executed!"); } catch(e) { alert("Lỗi: " + e); }
+        }
+
+        function initDrag() {
+            interact('.card').draggable({
+                onmove: (e) => {
+                    let i = Array.from(e.target.parentNode.children).indexOf(e.target);
+                    scripts[i].x += e.dx; scripts[i].y += e.dy;
+                    e.target.style.transform = `translate(${scripts[i].x}px, ${scripts[i].y}px)`;
+                },
+                onend: save
+            });
+        }
+        render();
+    </script>
+</body>
+</html>
